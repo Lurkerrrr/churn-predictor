@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Data: raw dataset is downloaded separately (see README)
+data/raw/*
+!data/raw/.gitkeep
+
+# Generated artefacts
+models/*
+!models/.gitkeep
+reports/figures/*
+!reports/figures/.gitkeep
