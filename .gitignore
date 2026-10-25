@@ -28,5 +28,7 @@ data/raw/*
 # Generated artefacts
 models/*
 !models/.gitkeep
+reports/*
+!reports/figures/
 reports/figures/*
 !reports/figures/.gitkeep
