@@ -29,6 +29,17 @@ https://www.kaggle.com/datasets/blastchar/telco-customer-churn
 Pobrany plik `WA_Fn-UseC_-Telco-Customer-Churn.csv` należy umieścić w katalogu `data/raw/`.
 Plik nie jest przechowywany w repozytorium.
 
+## Uruchomienie
+
+Analiza eksploracyjna danych (wykresy w `reports/figures/`, podsumowanie w
+`reports/eda_summary.json`):
+
+```bash
+python -m churn eda
+```
+
+Opcje: `--data` – ścieżka do pliku CSV, `--output` – katalog raportów.
+
 ## Testy
 
 ```bash
