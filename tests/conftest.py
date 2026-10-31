@@ -1,9 +1,16 @@
-"""Shared test fixtures: a small, hand-built sample in the format of the Telco dataset."""
+"""Shared test fixtures: samples in the format of the Telco dataset.
+
+- ``raw_frame``: 5 hand-built rows covering the special cases of the real data.
+- ``sample_frame``: 200 reproducible synthetic rows, already cleaned, for model tests.
+"""
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
+
+from churn.data.cleaner import TelcoCleaner
 
 _BASE_ROW = {
     "customerID": "0000-BASE",
@@ -84,4 +91,71 @@ def raw_frame() -> pd.DataFrame:
 def raw_csv(raw_frame: pd.DataFrame, tmp_path: Path) -> Path:
     path = tmp_path / "telco.csv"
     raw_frame.to_csv(path, index=False)
+    return path
+
+
+def _random_addon(rng: np.random.Generator, internet: str) -> str:
+    return "No internet service" if internet == "No" else str(rng.choice(["Yes", "No"]))
+
+
+def make_synthetic_raw(n_rows: int = 200, seed: int = 0) -> pd.DataFrame:
+    """Random raw rows with a learnable pattern: churn is more likely for month-to-month
+    contracts and short tenure, as in the real data."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for i in range(n_rows):
+        internet = str(rng.choice(["DSL", "Fiber optic", "No"]))
+        phone = str(rng.choice(["Yes", "No"], p=[0.85, 0.15]))
+        contract = str(rng.choice(["Month-to-month", "One year", "Two year"]))
+        tenure = int(rng.integers(0, 73))
+        monthly = round(float(rng.uniform(18.0, 119.0)), 2)
+        churn_probability = (0.6 if contract == "Month-to-month" else 0.1) + (
+            0.25 if tenure < 12 else 0.0
+        )
+
+        rows.append(
+            make_row(
+                customerID=f"{i:04d}-SYNT",
+                gender=str(rng.choice(["Male", "Female"])),
+                SeniorCitizen=int(rng.integers(0, 2)),
+                Partner=str(rng.choice(["Yes", "No"])),
+                Dependents=str(rng.choice(["Yes", "No"])),
+                tenure=tenure,
+                PhoneService=phone,
+                MultipleLines="No phone service"
+                if phone == "No"
+                else str(rng.choice(["Yes", "No"])),
+                InternetService=internet,
+                **{column: _random_addon(rng, internet) for column in _INTERNET_ADDONS},
+                Contract=contract,
+                PaperlessBilling=str(rng.choice(["Yes", "No"])),
+                PaymentMethod=str(
+                    rng.choice(
+                        [
+                            "Electronic check",
+                            "Mailed check",
+                            "Bank transfer (automatic)",
+                            "Credit card (automatic)",
+                        ]
+                    )
+                ),
+                MonthlyCharges=monthly,
+                TotalCharges=" " if tenure == 0 else str(round(tenure * monthly, 2)),
+                Churn="Yes" if rng.random() < churn_probability else "No",
+            )
+        )
+    return pd.DataFrame(rows)
+
+
+@pytest.fixture
+def sample_frame() -> pd.DataFrame:
+    """200 cleaned synthetic customers (same every run)."""
+    return TelcoCleaner().clean(make_synthetic_raw())
+
+
+@pytest.fixture
+def synthetic_csv(tmp_path: Path) -> Path:
+    """The 200 synthetic customers as a raw CSV file."""
+    path = tmp_path / "synthetic.csv"
+    make_synthetic_raw().to_csv(path, index=False)
     return path
