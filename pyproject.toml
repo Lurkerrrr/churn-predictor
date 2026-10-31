@@ -41,3 +41,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N"]
+
+[tool.ruff.lint.pep8-naming]
+# scikit-learn convention: X is the feature matrix (X, X_train, X_test).
+extend-ignore-names = ["X", "X_*"]
