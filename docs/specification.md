@@ -138,12 +138,12 @@ w dokumentacji końcowej).
 
 | Nr | Zadanie | Tydzień | Termin | Plan [h] | Wykonanie |
 |---|---|---|---|---|---|
-| 1 | Specyfikacja i harmonogram | 1 | 01.11 | 4 | |
-| 2 | Repozytorium i środowisko | 1 | 01.11 | 2 | |
-| 3 | Analiza eksploracyjna i wykresy | 2 | 08.11 | 8 | |
-| 4 | Walidacja schematu, czyszczenie danych, wyjątki, strumienie | 2 | 08.11 | 8 | |
-| 5 | Potok przetwarzania cech | 3 | 15.11 | 4 | |
-| 6 | Model bazowy i trzy klasyfikatory (wspólny interfejs) | 3 | 15.11 | 8 | |
+| 1 | Specyfikacja i harmonogram | 1 | 01.11 | 4 | 25.10 |
+| 2 | Repozytorium i środowisko | 1 | 01.11 | 2 | 25.10 |
+| 3 | Analiza eksploracyjna i wykresy | 2 | 08.11 | 8 | 25.10 |
+| 4 | Walidacja schematu, czyszczenie danych, wyjątki, strumienie | 2 | 08.11 | 8 | 25.10 |
+| 5 | Potok przetwarzania cech | 3 | 15.11 | 4 | 31.10 |
+| 6 | Model bazowy i trzy klasyfikatory (wspólny interfejs) | 3 | 15.11 | 8 | 31.10 |
 | 7 | Strojenie, próg decyzyjny, ewaluacja, interpretacja | 4 | 22.11 | 8 | |
 | 8 | Segmentacja klientów | 5 | 29.11 | 5 | |
 | 9 | Interfejs CLI, zapis modelu, predykcja | 5 | 29.11 | 5 | |
