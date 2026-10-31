@@ -12,14 +12,31 @@ venv/
 # Tooling caches
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
 .coverage
+coverage.xml
 htmlcov/
+*.log
+
+# Local environment and secrets
+.env
+.env.*
 
 # IDE / OS
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# AI assistant tooling (local only)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.cursor/
+.cursorrules
+.aider*
 
 # Data: raw dataset is downloaded separately (see README)
 data/raw/*
