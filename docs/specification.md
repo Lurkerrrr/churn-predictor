@@ -89,7 +89,7 @@ Priorytety według metody MoSCoW: **M** – *Must* (konieczne), **S** – *Shoul
 | FR-10 | Program ocenia modele na zbiorze testowym: macierz pomyłek, accuracy, precision, recall, F1, ROC-AUC, PR-AUC, krzywe ROC i PR, tabela porównawcza z modelem bazowym. Wyniki zapisywane są do pliku JSON. | M |
 | FR-11 | Program zapisuje najlepszy model do pliku i odczytuje go do predykcji. | M |
 | FR-12 | Program ocenia nowych klientów z pliku CSV i zapisuje wynik (prawdopodobieństwo odejścia, klasa ryzyka) do pliku CSV. | M |
-| FR-13 | Program udostępnia interfejs wiersza poleceń z poleceniami `train`, `evaluate`, `segment`, `predict`. | M |
+| FR-13 | Program udostępnia interfejs wiersza poleceń z poleceniami `eda`, `compare`, `train`, `evaluate`, `segment`, `predict`. | M |
 | FR-14 | Program dobiera próg decyzyjny klasyfikacji na podstawie walidacji krzyżowej na zbiorze treningowym. | S |
 | FR-15 | Program wskazuje czynniki wpływające na odejście (współczynniki regresji logistycznej, *permutation importance*). | S |
 | FR-16 | Program dzieli klientów na segmenty metodą K-średnich (dobór liczby skupień metodą łokcia i współczynnikiem *silhouette*), wizualizuje je (PCA) i podaje odsetek odejść w każdym segmencie. | S |
@@ -128,7 +128,7 @@ Projekt uznaje się za zrealizowany, jeżeli:
 |---|---|---|
 | Wyciek danych zawyżający wyniki | błędne wnioski | `Pipeline`, podział przed przetwarzaniem, test braku wycieku |
 | Przeuczenie modeli | słaba generalizacja | walidacja krzyżowa, porównanie wyników treningowych i testowych |
-| Niezbalansowanie klas | model ignoruje klasę mniejszościową | `class_weight`, dobór progu, metryki inne niż accuracy |
+| Niezbalansowanie klas | model ignoruje klasę mniejszościową | dobór progu decyzyjnego zamiast korekt niezbalansowania (ważenie klas i resampling pogarszają kalibrację prawdopodobieństw), metryki inne niż accuracy |
 | Zmiany w bibliotekach | niedziałający kod | wersje zapisane w `requirements.txt` |
 
 ## 9. Harmonogram
