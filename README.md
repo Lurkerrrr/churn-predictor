@@ -12,8 +12,11 @@ Program do przewidywania prawdopodobieństwa odejścia klienta firmy telekomunik
 
 ```bash
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
+# Windows (cmd):
+.venv\Scripts\activate.bat
+# Windows (PowerShell):
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.venv\Scripts\Activate.ps1
 # Linux / macOS:
 source .venv/bin/activate
 
@@ -48,7 +51,9 @@ python -m churn compare
 python -m churn compare --models baseline logistic_regression
 ```
 
-Dostępne modele: `baseline`, `logistic_regression`, `random_forest`, `gradient_boosting`.
+Opcje: `--data`, `--output` (jak wyżej) oraz `--models` – lista porównywanych modeli
+(domyślnie wszystkie). Dostępne modele: `baseline`, `logistic_regression`, `random_forest`,
+`gradient_boosting`.
 
 ## Testy
 
@@ -64,14 +69,17 @@ churn-predictor/
 ├── data/raw/            # surowe dane (tylko do odczytu, poza repozytorium)
 ├── docs/                # specyfikacja i dokumentacja
 ├── models/              # zapisane modele (generowane)
-├── reports/figures/     # wykresy (generowane)
+├── reports/             # raporty JSON i wykresy w figures/ (generowane)
 ├── src/churn/           # kod źródłowy
-│   ├── io/              # strumienie: CSV, JSON, pliki binarne modeli
-│   ├── data/            # walidacja schematu i czyszczenie danych
+│   ├── cli.py           # interfejs wiersza poleceń (python -m churn)
+│   ├── config.py        # konfiguracja: ścieżki, kolumny, ustawienia
+│   ├── exceptions.py    # hierarchia wyjątków
+│   ├── io/              # strumienie: pliki CSV i JSON
+│   ├── data/            # walidacja schematu, czyszczenie, podział na zbiory
 │   ├── features/        # przetwarzanie cech
-│   ├── models/          # klasyfikatory
-│   ├── evaluation/      # ewaluacja i strojenie modeli
+│   ├── models/          # klasyfikatory: wspólny interfejs, zapis i odczyt modeli
+│   ├── evaluation/      # walidacja krzyżowa i porównanie modeli
 │   ├── segmentation/    # segmentacja klientów (uczenie nienadzorowane)
-│   └── visualization/   # wykresy
+│   └── visualization/   # wykresy analizy eksploracyjnej
 └── tests/               # testy jednostkowe (pytest)
 ```
