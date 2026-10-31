@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from churn.cli import main
@@ -34,5 +36,35 @@ def test_schema_error_lists_problems(raw_frame, tmp_path, capsys):
 def test_command_is_required():
     with pytest.raises(SystemExit) as error:
         main([])
+
+    assert error.value.code == 2
+
+
+def test_compare_command_cross_validates_on_training_rows_only(synthetic_csv, tmp_path, capsys):
+    exit_code = main(
+        [
+            "compare",
+            "--data",
+            str(synthetic_csv),
+            "--output",
+            str(tmp_path),
+            "--models",
+            "baseline",
+            "logistic_regression",
+        ]
+    )
+
+    assert exit_code == 0
+    report = json.loads((tmp_path / "cv_comparison.json").read_text(encoding="utf-8"))
+    assert report["training_rows"] == 160  # 80% of 200 rows; the test set is left out
+    assert [result["model"] for result in report["results"]] == ["baseline", "logistic_regression"]
+    output = capsys.readouterr().out
+    assert "the test set is not used" in output
+    assert "logistic_regression" in output
+
+
+def test_compare_rejects_unknown_model(synthetic_csv):
+    with pytest.raises(SystemExit) as error:
+        main(["compare", "--data", str(synthetic_csv), "--models", "neural_network"])
 
     assert error.value.code == 2

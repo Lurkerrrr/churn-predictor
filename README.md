@@ -40,6 +40,16 @@ python -m churn eda
 
 Opcje: `--data` – ścieżka do pliku CSV, `--output` – katalog raportów.
 
+Porównanie modeli walidacją krzyżową na zbiorze treningowym (zbiór testowy nie jest
+używany; wyniki w `reports/cv_comparison.json`):
+
+```bash
+python -m churn compare
+python -m churn compare --models baseline logistic_regression
+```
+
+Dostępne modele: `baseline`, `logistic_regression`, `random_forest`, `gradient_boosting`.
+
 ## Testy
 
 ```bash
