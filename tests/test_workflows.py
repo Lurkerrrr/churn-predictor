@@ -5,7 +5,13 @@ import pytest
 
 from churn.config import Settings
 from churn.exceptions import DataQualityError
-from churn.workflows import EVALUATION_FIGURES, run_evaluation, run_training
+from churn.workflows import (
+    EVALUATION_FIGURES,
+    SEGMENTATION_FIGURES,
+    run_evaluation,
+    run_segmentation,
+    run_training,
+)
 
 # Small grids keep the tests fast; the real grids are tested in test_tuning.py.
 SMALL_GRIDS = {
@@ -98,3 +104,33 @@ def test_evaluation_refuses_a_different_split(training, sample_frame, tmp_path):
 def test_evaluation_refuses_different_data(training, sample_frame, tmp_path):
     with pytest.raises(DataQualityError, match="different data split"):
         run_evaluation(training.model, sample_frame.iloc[:150], SETTINGS, tmp_path)
+
+
+@pytest.fixture(scope="module")
+def segmentation_report(shared_sample_frame, tmp_path_factory):
+    figures_dir = tmp_path_factory.mktemp("segmentation")
+    return run_segmentation(shared_sample_frame, SETTINGS, figures_dir)
+
+
+def test_segmentation_is_fitted_on_training_rows(segmentation_report):
+    data = segmentation_report.data
+
+    assert data["training_rows"] == 160
+    assert sum(row["customers"] for row in data["profiles"]) == 160
+    assert data["segments"] == segmentation_report.segmentation.n_clusters
+    assert len(data["scores"]) == 7
+
+
+def test_segmentation_profiles_include_test_check(segmentation_report):
+    profile = segmentation_report.data["profiles"][0]
+
+    assert profile["segment"] == 1
+    assert {"name", "share", "churn_rate", "churn_rate_test"} <= set(profile)
+    json.dumps(segmentation_report.data)
+
+
+def test_segmentation_creates_figures(segmentation_report):
+    created = {path.name for path in segmentation_report.figures}
+
+    assert created == set(SEGMENTATION_FIGURES.values())
+    assert all(path.is_file() for path in segmentation_report.figures)

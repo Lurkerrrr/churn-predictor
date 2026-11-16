@@ -28,7 +28,9 @@ from churn.evaluation.tuning import (
 from churn.exceptions import DataQualityError
 from churn.models import create_model
 from churn.models.base import BaseChurnModel
-from churn.visualization import evaluation_plots
+from churn.segmentation.clustering import MIN_SEGMENT_SHARE, CustomerSegmentation
+from churn.segmentation.profiles import segment_profiles
+from churn.visualization import evaluation_plots, segmentation_plots
 from churn.visualization.plots import apply_style
 
 TUNABLE_MODELS: tuple[str, ...] = tuple(PARAM_GRIDS)
@@ -180,3 +182,67 @@ def run_evaluation(
         "odds_ratios": None if odds is None else odds.to_dict(orient="records"),
     }
     return EvaluationReport(data, tuple(figures))
+
+
+SEGMENTATION_FIGURES = {
+    "selection": "14_segment_count_selection.png",
+    "segments": "15_segments.png",
+    "churn": "16_segment_churn_rates.png",
+}
+
+
+@dataclass(frozen=True)
+class SegmentationReport:
+    """The fitted segmentation, its description and the figures created for it."""
+
+    segmentation: CustomerSegmentation
+    data: dict[str, Any]
+    figures: tuple[Path, ...]
+
+
+def run_segmentation(
+    frame: pd.DataFrame, settings: Settings, figures_dir: Path
+) -> SegmentationReport:
+    """Segment the training customers and describe the segments.
+
+    The segmentation is fitted on the training set, like the classifier. The churn rate
+    of each segment on the test set is reported only as a check that the segments
+    describe unseen customers in the same way.
+    """
+    split = _split(frame, settings)
+    segmentation = CustomerSegmentation(random_state=settings.random_state)
+    segmentation.fit(split.X_train, split.y_train)
+    train = segment_profiles(segmentation, split.X_train, split.y_train)
+    test = segment_profiles(segmentation, split.X_test, split.y_test)
+    profiles = train.assign(churn_rate_test=test["churn_rate"])
+
+    apply_style()
+    figures_dir = Path(figures_dir)
+    names = SEGMENTATION_FIGURES
+    figures = (
+        segmentation_plots.plot_cluster_selection(
+            segmentation.scores, segmentation.n_clusters, figures_dir / names["selection"]
+        ),
+        segmentation_plots.plot_segments(
+            split.X_train,
+            segmentation.predict(split.X_train),
+            segmentation.names,
+            segmentation.centroids,
+            figures_dir / names["segments"],
+        ),
+        segmentation_plots.plot_segment_churn_rates(
+            train, float(split.y_train.mean()), figures_dir / names["churn"]
+        ),
+    )
+    data = {
+        "features": list(segmentation.features),
+        "segments": segmentation.n_clusters,
+        "selection_rule": (
+            "highest silhouette among k with every segment at least "
+            f"{MIN_SEGMENT_SHARE:.0%} of customers"
+        ),
+        "scores": [score.to_dict() for score in segmentation.scores],
+        "profiles": profiles.reset_index().to_dict(orient="records"),
+        "training_rows": len(split.X_train),
+    }
+    return SegmentationReport(segmentation, data, figures)
