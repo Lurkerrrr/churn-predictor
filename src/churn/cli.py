@@ -9,10 +9,12 @@ from churn.config import Settings
 from churn.data.dataset import load_dataset
 from churn.data.split import stratified_split
 from churn.evaluation.cross_validation import compare_models, results_table
-from churn.exceptions import ChurnError
+from churn.exceptions import ChurnError, ModelPersistenceError
 from churn.io.files import write_json
 from churn.models import available_models, create_model
+from churn.models.base import BaseChurnModel
 from churn.visualization.eda import generate_eda_report
+from churn.workflows import TUNABLE_MODELS, run_evaluation, run_training
 
 
 def _run_eda(args: argparse.Namespace, settings: Settings) -> None:
@@ -50,6 +52,55 @@ def _run_compare(args: argparse.Namespace, settings: Settings) -> None:
     print(f"  created {path}")
 
 
+def _run_train(args: argparse.Namespace, settings: Settings) -> None:
+    frame = load_dataset(args.data)
+    print(
+        f"Tuning {len(args.models)} models with {settings.cv_folds}-fold cross-validation "
+        "on the training set (the test set is not used)..."
+    )
+    result = run_training(frame, settings, models=args.models)
+    for tuned in result.tuning:
+        print(
+            f"  {tuned.model:<20} ROC-AUC {tuned.cv_mean:.4f} ± {tuned.cv_std:.4f}  {tuned.params}"
+        )
+    model = result.model
+    check = result.feature_check
+    print(f"Selected: {model.name} (one-standard-error rule), threshold {model.threshold:.4f}")
+    print(
+        f"TotalCharges check: ROC-AUC without {check['without_mean']:.4f}, "
+        f"with {check['with_mean']:.4f} (difference {check['difference']:+.4f})"
+    )
+    print(f"  created {model.save(args.model)}")
+    print(f"  created {write_json(result.summary(), args.output / 'training_summary.json')}")
+
+
+def _run_evaluate(args: argparse.Namespace, settings: Settings) -> None:
+    if not args.model.is_file():
+        raise ModelPersistenceError(
+            f"Model file not found: {args.model}. Run 'python -m churn train' first."
+        )
+    model = BaseChurnModel.load(args.model)
+    frame = load_dataset(args.data)
+    report = run_evaluation(model, frame, settings, args.output / "figures")
+    data = report.data
+    metrics = data["evaluation"]["metrics"]
+    low, high = data["evaluation"]["roc_auc_95ci"]
+    print(
+        f"Test set: {data['test_rows']} customers; "
+        f"model {model.name}, threshold {model.threshold:.4f}"
+    )
+    print(f"  ROC-AUC {metrics['roc_auc']:.4f} (95% CI {low:.4f}-{high:.4f})")
+    for name in ("pr_auc", "recall", "precision", "f1", "accuracy", "brier"):
+        print(f"  {name:<9} {metrics[name]:.4f}")
+    print("Acceptance criteria:")
+    for check in data["acceptance"]:
+        status = "PASS" if check["passed"] else "FAIL"
+        print(f"  [{status}] {check['criterion']}: {check['actual']} ({check['required']})")
+    for path in report.figures:
+        print(f"  created {path}")
+    print(f"  created {write_json(data, args.output / 'evaluation.json')}")
+
+
 def build_parser(settings: Settings) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="churn", description="Telco customer churn prediction and segmentation."
@@ -83,6 +134,42 @@ def build_parser(settings: Settings) -> argparse.ArgumentParser:
         help="models to compare (default: all)",
     )
     compare.set_defaults(handler=_run_compare)
+
+    train = commands.add_parser(
+        "train", help="tune models, choose one, tune its threshold and save it"
+    )
+    train.add_argument("--data", type=Path, default=settings.paths.raw_data, help="input CSV file")
+    train.add_argument(
+        "--model", type=Path, default=settings.paths.model_file, help="where to save the model"
+    )
+    train.add_argument(
+        "--output", type=Path, default=settings.paths.reports_dir, help="reports directory"
+    )
+    train.add_argument(
+        "--models",
+        nargs="+",
+        choices=TUNABLE_MODELS,
+        default=list(TUNABLE_MODELS),
+        help="models to tune (default: all)",
+    )
+    train.set_defaults(handler=_run_train)
+
+    evaluate = commands.add_parser(
+        "evaluate", help="evaluate the trained model on the test set (once, at the end)"
+    )
+    evaluate.add_argument(
+        "--data", type=Path, default=settings.paths.raw_data, help="input CSV file"
+    )
+    evaluate.add_argument(
+        "--model", type=Path, default=settings.paths.model_file, help="trained model file"
+    )
+    evaluate.add_argument(
+        "--output",
+        type=Path,
+        default=settings.paths.reports_dir,
+        help="reports directory (figures are saved in its 'figures' subdirectory)",
+    )
+    evaluate.set_defaults(handler=_run_evaluate)
     return parser
 
 

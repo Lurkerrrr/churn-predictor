@@ -68,3 +68,41 @@ def test_compare_rejects_unknown_model(synthetic_csv):
         main(["compare", "--data", str(synthetic_csv), "--models", "neural_network"])
 
     assert error.value.code == 2
+
+
+def test_train_then_evaluate(synthetic_csv, tmp_path, capsys):
+    model_path = tmp_path / "models" / "model.joblib"
+    common = ["--data", str(synthetic_csv), "--model", str(model_path), "--output", str(tmp_path)]
+
+    assert main(["train", *common, "--models", "logistic_regression"]) == 0
+    train_output = capsys.readouterr().out
+    assert "Selected: logistic_regression" in train_output
+    assert model_path.is_file()
+    summary = json.loads((tmp_path / "training_summary.json").read_text(encoding="utf-8"))
+    assert summary["selected_model"] == "logistic_regression"
+
+    assert main(["evaluate", *common]) == 0
+    evaluate_output = capsys.readouterr().out
+    assert "Test set: 40 customers" in evaluate_output
+    assert "Acceptance criteria:" in evaluate_output
+    report = json.loads((tmp_path / "evaluation.json").read_text(encoding="utf-8"))
+    assert report["model"] == "logistic_regression"
+    assert (tmp_path / "figures" / "08_roc_curves.png").is_file()
+
+
+def test_evaluate_without_model_suggests_training(synthetic_csv, tmp_path, capsys):
+    exit_code = main(
+        ["evaluate", "--data", str(synthetic_csv), "--model", str(tmp_path / "x.joblib")]
+    )
+
+    error = capsys.readouterr().err
+    assert exit_code == 1
+    assert "Model file not found" in error
+    assert "python -m churn train" in error
+
+
+def test_train_rejects_baseline():
+    with pytest.raises(SystemExit) as error:
+        main(["train", "--models", "baseline"])
+
+    assert error.value.code == 2
