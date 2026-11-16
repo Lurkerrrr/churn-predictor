@@ -80,3 +80,10 @@ def test_read_json_invalid_content_raises(tmp_path):
 
     with pytest.raises(DataLoadError, match="not valid JSON"):
         read_json(path)
+
+
+def test_write_csv_with_byte_order_mark_for_excel(raw_frame, tmp_path):
+    path = write_csv(raw_frame, tmp_path / "excel.csv", encoding="utf-8-sig")
+
+    assert path.read_bytes().startswith(b"\xef\xbb\xbf")
+    assert read_csv(path).columns[0] == "customerID"

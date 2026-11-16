@@ -36,11 +36,17 @@ def read_csv(path: Path) -> pd.DataFrame:
     return frame
 
 
-def write_csv(frame: pd.DataFrame, path: Path, *, index: bool = False) -> Path:
-    """Write a DataFrame to CSV, creating parent directories as needed."""
+def write_csv(
+    frame: pd.DataFrame, path: Path, *, index: bool = False, encoding: str = "utf-8"
+) -> Path:
+    """Write a DataFrame to CSV, creating parent directories as needed.
+
+    Use ``encoding="utf-8-sig"`` for files meant to be opened in Excel: the byte order
+    mark makes Excel read Polish characters correctly.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(path, index=index)
+    frame.to_csv(path, index=index, encoding=encoding)
     return path
 
 
