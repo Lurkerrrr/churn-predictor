@@ -147,10 +147,16 @@ def make_synthetic_raw(n_rows: int = 200, seed: int = 0) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-@pytest.fixture
-def sample_frame() -> pd.DataFrame:
-    """200 cleaned synthetic customers (same every run)."""
+@pytest.fixture(scope="session")
+def shared_sample_frame() -> pd.DataFrame:
+    """200 cleaned synthetic customers, built once. Read-only: use ``sample_frame`` to modify."""
     return TelcoCleaner().clean(make_synthetic_raw())
+
+
+@pytest.fixture
+def sample_frame(shared_sample_frame: pd.DataFrame) -> pd.DataFrame:
+    """200 cleaned synthetic customers (same every run); a fresh copy for each test."""
+    return shared_sample_frame.copy()
 
 
 @pytest.fixture
