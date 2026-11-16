@@ -54,6 +54,10 @@ class ProjectPaths:
         return self.root / "models"
 
     @property
+    def model_file(self) -> Path:
+        return self.models_dir / "churn_model.joblib"
+
+    @property
     def reports_dir(self) -> Path:
         return self.root / "reports"
 
