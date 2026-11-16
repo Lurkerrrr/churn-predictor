@@ -76,6 +76,32 @@ python -m churn evaluate
 
 Opcje: `--data`, `--output`, `--model` – ścieżka do pliku modelu.
 
+Segmentacja klientów metodą k-średnich (uczenie nienadzorowane) na podstawie stażu i opłaty
+miesięcznej; liczba segmentów wybierana współczynnikiem silhouette. Segmentacja zapisywana jest
+do `models/segmentation.joblib`, opis segmentów do `reports/segmentation.json`:
+
+```bash
+python -m churn segment
+```
+
+Opcje: `--data`, `--output`, `--segmentation` – ścieżka zapisu segmentacji.
+
+Ocena nowych klientów: plik CSV w formacie zbioru danych (kolumna `Churn` nie jest wymagana).
+Wynik – plik CSV posortowany od najwyższego prawdopodobieństwa odejścia, z kolumnami
+`customerID`, `churn_probability`, `risk` (`high` – prawdopodobieństwo co najmniej równe progowi
+decyzyjnemu modelu, `low` – poniżej) oraz, jeśli istnieje zapisana segmentacja, `segment`
+i `segment_name`:
+
+```bash
+python -m churn predict --input nowi_klienci.csv
+python -m churn predict --input nowi_klienci.csv --output wyniki.csv
+```
+
+Opcje: `--input` – plik z klientami (wymagany), `--output` – plik wyników (domyślnie
+`reports/predictions.csv`), `--model`, `--segmentation` – pliki modelu i segmentacji.
+
+Kolejność pierwszego uruchomienia: `eda` → `train` → `evaluate` → `segment` → `predict`.
+
 ## Testy
 
 ```bash
@@ -89,11 +115,12 @@ ruff check .
 churn-predictor/
 ├── data/raw/            # surowe dane (tylko do odczytu, poza repozytorium)
 ├── docs/                # specyfikacja i dokumentacja
-├── models/              # wytrenowany model churn_model.joblib (generowany)
+├── models/              # wytrenowany model i segmentacja (generowane)
 ├── reports/             # raporty JSON i wykresy w figures/ (generowane)
 ├── src/churn/           # kod źródłowy
 │   ├── cli.py           # interfejs wiersza poleceń (python -m churn)
-│   ├── workflows.py     # przebieg treningu i oceny modelu
+│   ├── workflows.py     # przebieg treningu, oceny modelu i segmentacji
+│   ├── prediction.py    # ocena nowych klientów
 │   ├── config.py        # konfiguracja: ścieżki, kolumny, ustawienia
 │   ├── exceptions.py    # hierarchia wyjątków
 │   ├── io/              # strumienie: pliki CSV i JSON

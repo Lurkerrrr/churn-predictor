@@ -10,11 +10,13 @@ from churn.data.dataset import load_dataset
 from churn.data.split import stratified_split
 from churn.evaluation.cross_validation import compare_models, results_table
 from churn.exceptions import ChurnError, ModelPersistenceError
-from churn.io.files import write_json
+from churn.io.files import write_csv, write_json
 from churn.models import available_models, create_model
 from churn.models.base import BaseChurnModel
+from churn.prediction import RISK_HIGH, score_customers
+from churn.segmentation.clustering import CustomerSegmentation
 from churn.visualization.eda import generate_eda_report
-from churn.workflows import TUNABLE_MODELS, run_evaluation, run_training
+from churn.workflows import TUNABLE_MODELS, run_evaluation, run_segmentation, run_training
 
 
 def _run_eda(args: argparse.Namespace, settings: Settings) -> None:
@@ -101,6 +103,53 @@ def _run_evaluate(args: argparse.Namespace, settings: Settings) -> None:
     print(f"  created {write_json(data, args.output / 'evaluation.json')}")
 
 
+def _run_segment(args: argparse.Namespace, settings: Settings) -> None:
+    frame = load_dataset(args.data)
+    report = run_segmentation(frame, settings, args.output / "figures")
+    segmentation = report.segmentation
+    print("Choosing the number of segments (k-means on the training set):")
+    for score in segmentation.scores:
+        marker = "  <- chosen" if score.k == segmentation.n_clusters else ""
+        print(
+            f"  k={score.k}  silhouette {score.silhouette:.3f}  "
+            f"smallest segment {score.min_share:.0%}{marker}"
+        )
+    print("Segments (churn rate: training set / test set):")
+    for profile in report.data["profiles"]:
+        print(
+            f"  {profile['segment']}. {profile['name']:<36} {profile['share']:>6.1%} of customers, "
+            f"churn {profile['churn_rate']:.1%} / {profile['churn_rate_test']:.1%}"
+        )
+    print(f"  created {segmentation.save(args.segmentation)}")
+    for path in report.figures:
+        print(f"  created {path}")
+    print(f"  created {write_json(report.data, args.output / 'segmentation.json')}")
+
+
+def _run_predict(args: argparse.Namespace, settings: Settings) -> None:
+    if not args.model.is_file():
+        raise ModelPersistenceError(
+            f"Model file not found: {args.model}. Run 'python -m churn train' first."
+        )
+    model = BaseChurnModel.load(args.model)
+    segmentation = None
+    if args.segmentation.is_file():
+        segmentation = CustomerSegmentation.load(args.segmentation)
+    else:
+        print(
+            f"Note: no segmentation at {args.segmentation}; segments are not added "
+            "(run 'python -m churn segment' to create it)."
+        )
+    customers = load_dataset(args.input, require_target=False)
+    result = score_customers(model, customers, segmentation)
+    high = int((result["risk"] == RISK_HIGH).sum())
+    print(
+        f"Scored {len(result)} customers with {model.name} (threshold {model.threshold:.4f}): "
+        f"{high} at high risk of churn ({high / len(result):.1%})"
+    )
+    print(f"  created {write_csv(result, args.output, index=True, encoding='utf-8-sig')}")
+
+
 def build_parser(settings: Settings) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="churn", description="Telco customer churn prediction and segmentation."
@@ -170,6 +219,49 @@ def build_parser(settings: Settings) -> argparse.ArgumentParser:
         help="reports directory (figures are saved in its 'figures' subdirectory)",
     )
     evaluate.set_defaults(handler=_run_evaluate)
+
+    segment = commands.add_parser(
+        "segment", help="divide customers into segments (k-means) and describe them"
+    )
+    segment.add_argument(
+        "--data", type=Path, default=settings.paths.raw_data, help="input CSV file"
+    )
+    segment.add_argument(
+        "--segmentation",
+        type=Path,
+        default=settings.paths.segmentation_file,
+        help="where to save the segmentation",
+    )
+    segment.add_argument(
+        "--output",
+        type=Path,
+        default=settings.paths.reports_dir,
+        help="reports directory (figures are saved in its 'figures' subdirectory)",
+    )
+    segment.set_defaults(handler=_run_segment)
+
+    predict = commands.add_parser(
+        "predict", help="score new customers: churn probability, risk and segment"
+    )
+    predict.add_argument(
+        "--input", type=Path, required=True, help="CSV file of customers (Churn column optional)"
+    )
+    predict.add_argument(
+        "--output",
+        type=Path,
+        default=settings.paths.reports_dir / "predictions.csv",
+        help="where to save the predictions (CSV)",
+    )
+    predict.add_argument(
+        "--model", type=Path, default=settings.paths.model_file, help="trained model file"
+    )
+    predict.add_argument(
+        "--segmentation",
+        type=Path,
+        default=settings.paths.segmentation_file,
+        help="segmentation file (optional; segments are added if it exists)",
+    )
+    predict.set_defaults(handler=_run_predict)
     return parser
 
 
