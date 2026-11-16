@@ -71,7 +71,7 @@ def format_percent(value: float, decimals: int = 1) -> str:
     return f"{value * 100:.{decimals}f}%".replace(".", ",")
 
 
-def _save(fig: plt.Figure, path: Path) -> Path:
+def save_figure(fig: plt.Figure, path: Path) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=DPI, bbox_inches="tight")
@@ -95,7 +95,7 @@ def plot_target_distribution(frame: pd.DataFrame, path: Path) -> Path:
     ax.set_title("Rozkład zmiennej celu Churn")
     ax.xaxis.grid(True)
     ax.set_axisbelow(True)
-    return _save(fig, path)
+    return save_figure(fig, path)
 
 
 def plot_numeric_distributions(frame: pd.DataFrame, path: Path) -> Path:
@@ -126,7 +126,7 @@ def plot_numeric_distributions(frame: pd.DataFrame, path: Path) -> Path:
     axes[0].legend(loc="upper right")
     fig.suptitle("Rozkład zmiennych liczbowych wg zmiennej celu", color=TEXT_PRIMARY)
     fig.tight_layout()
-    return _save(fig, path)
+    return save_figure(fig, path)
 
 
 def plot_numeric_boxplots(frame: pd.DataFrame, path: Path) -> Path:
@@ -153,7 +153,7 @@ def plot_numeric_boxplots(frame: pd.DataFrame, path: Path) -> Path:
         ax.set_axisbelow(True)
     fig.suptitle("Wykresy pudełkowe zmiennych liczbowych wg zmiennej celu", color=TEXT_PRIMARY)
     fig.tight_layout()
-    return _save(fig, path)
+    return save_figure(fig, path)
 
 
 def churn_rate_by(frame: pd.DataFrame, column: str) -> pd.Series:
@@ -197,7 +197,7 @@ def plot_churn_rate_by_category(frame: pd.DataFrame, path: Path) -> Path:
         color=TEXT_PRIMARY,
     )
     fig.tight_layout()
-    return _save(fig, path)
+    return save_figure(fig, path)
 
 
 def plot_correlation_heatmap(frame: pd.DataFrame, path: Path) -> Path:
@@ -224,7 +224,7 @@ def plot_correlation_heatmap(frame: pd.DataFrame, path: Path) -> Path:
     ax.spines[:].set_visible(False)
     fig.colorbar(image, ax=ax, shrink=0.8, label="Współczynnik korelacji Pearsona")
     ax.set_title("Macierz korelacji zmiennych liczbowych")
-    return _save(fig, path)
+    return save_figure(fig, path)
 
 
 def plot_tenure_vs_monthly_charges(frame: pd.DataFrame, path: Path) -> Path:
@@ -251,7 +251,7 @@ def plot_tenure_vs_monthly_charges(frame: pd.DataFrame, path: Path) -> Path:
         handle.set_alpha(1)
     ax.grid(True)
     ax.set_axisbelow(True)
-    return _save(fig, path)
+    return save_figure(fig, path)
 
 
 def plot_churn_rate_by_tenure(frame: pd.DataFrame, path: Path) -> Path:
@@ -269,4 +269,4 @@ def plot_churn_rate_by_tenure(frame: pd.DataFrame, path: Path) -> Path:
     ax.set_title("Odsetek odejść wg stażu klienta")
     ax.yaxis.grid(True)
     ax.set_axisbelow(True)
-    return _save(fig, path)
+    return save_figure(fig, path)
