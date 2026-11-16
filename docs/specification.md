@@ -144,7 +144,7 @@ w dokumentacji końcowej).
 | 4 | Walidacja schematu, czyszczenie danych, wyjątki, strumienie | 2 | 08.11 | 8 | 25.10 |
 | 5 | Potok przetwarzania cech | 3 | 15.11 | 4 | 31.10 |
 | 6 | Model bazowy i trzy klasyfikatory (wspólny interfejs) | 3 | 15.11 | 8 | 31.10 |
-| 7 | Strojenie, próg decyzyjny, ewaluacja, interpretacja | 4 | 22.11 | 8 | |
+| 7 | Strojenie, próg decyzyjny, ewaluacja, interpretacja | 4 | 22.11 | 8 | 16.11 |
 | 8 | Segmentacja klientów | 5 | 29.11 | 5 | |
 | 9 | Interfejs CLI, zapis modelu, predykcja | 5 | 29.11 | 5 | |
 | 10 | Testy i refaktoryzacja | 6 | 06.12 | 8 | |
