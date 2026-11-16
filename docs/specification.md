@@ -145,8 +145,8 @@ w dokumentacji końcowej).
 | 5 | Potok przetwarzania cech | 3 | 15.11 | 4 | 31.10 |
 | 6 | Model bazowy i trzy klasyfikatory (wspólny interfejs) | 3 | 15.11 | 8 | 31.10 |
 | 7 | Strojenie, próg decyzyjny, ewaluacja, interpretacja | 4 | 22.11 | 8 | 16.11 |
-| 8 | Segmentacja klientów | 5 | 29.11 | 5 | |
-| 9 | Interfejs CLI, zapis modelu, predykcja | 5 | 29.11 | 5 | |
+| 8 | Segmentacja klientów | 5 | 29.11 | 5 | 16.11 |
+| 9 | Interfejs CLI, zapis modelu, predykcja | 5 | 29.11 | 5 | 16.11 |
 | 10 | Testy i refaktoryzacja | 6 | 06.12 | 8 | |
 | 11 | README i instrukcja obsługi | 6 | 06.12 | 2 | |
 | 12 | Dokumentacja projektowa (Word) | 7 | 13.12 | 14 | |
