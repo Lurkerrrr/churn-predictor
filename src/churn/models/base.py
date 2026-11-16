@@ -23,23 +23,43 @@ class BaseChurnModel(ABC):
 
     Args:
         random_state: seed for classifiers with randomness, for reproducible results.
+        params: hyperparameters overriding the classifier's defaults, e.g. ``{"C": 0.1}``.
+        threshold: decision threshold used by ``predict`` when none is given.
     """
 
     name: ClassVar[str] = "base"
 
-    def __init__(self, random_state: int = 42) -> None:
+    def __init__(
+        self,
+        random_state: int = 42,
+        params: dict[str, Any] | None = None,
+        threshold: float = 0.5,
+    ) -> None:
         self.random_state = random_state
+        self.params: dict[str, Any] = dict(params or {})
+        self.threshold = threshold
+        self.metadata: dict[str, Any] = {}
         self._pipeline: Pipeline | None = None
+
+    @property
+    def threshold(self) -> float:
+        return self._threshold
+
+    @threshold.setter
+    def threshold(self, value: float) -> None:
+        self._threshold = _validate_threshold(value)
 
     @abstractmethod
     def build_classifier(self) -> ClassifierMixin:
-        """Return a new, unfitted scikit-learn classifier."""
+        """Return a new, unfitted scikit-learn classifier with default settings."""
 
     def build_pipeline(self) -> Pipeline:
-        """Return a new, unfitted pipeline: preprocessing followed by the classifier."""
-        return Pipeline(
-            [("preprocessing", build_preprocessor()), ("classifier", self.build_classifier())]
-        )
+        """Return a new, unfitted pipeline: preprocessing followed by the classifier,
+        with the model's hyperparameters applied."""
+        classifier = self.build_classifier()
+        if self.params:
+            classifier.set_params(**self.params)
+        return Pipeline([("preprocessing", build_preprocessor()), ("classifier", classifier)])
 
     @property
     def is_fitted(self) -> bool:
@@ -67,10 +87,12 @@ class BaseChurnModel(ABC):
         """Return the probability of churn for every row."""
         return self.pipeline.predict_proba(X)[:, 1]
 
-    def predict(self, X: pd.DataFrame, threshold: float = 0.5) -> np.ndarray:
-        """Return 1 (churn) where the probability of churn reaches ``threshold``, else 0."""
-        if not 0.0 < threshold < 1.0:
-            raise ValueError(f"Threshold must be between 0 and 1, got {threshold}")
+    def predict(self, X: pd.DataFrame, threshold: float | None = None) -> np.ndarray:
+        """Return 1 (churn) where the probability of churn reaches the threshold, else 0.
+
+        Uses the model's own ``threshold`` unless another one is given.
+        """
+        threshold = self.threshold if threshold is None else _validate_threshold(threshold)
         return (self.predict_proba(X) >= threshold).astype("int64")
 
     def save(self, path: Path) -> Path:
@@ -113,7 +135,17 @@ class BaseChurnModel(ABC):
 
     def __repr__(self) -> str:
         state = "fitted" if self.is_fitted else "not fitted"
-        return f"{type(self).__name__}(name={self.name!r}, {state})"
+        return (
+            f"{type(self).__name__}(name={self.name!r}, params={self.params!r}, "
+            f"threshold={self.threshold:.3f}, {state})"
+        )
+
+
+def _validate_threshold(value: float) -> float:
+    value = float(value)
+    if not 0.0 < value < 1.0:
+        raise ValueError(f"Threshold must be between 0 and 1, got {value}")
+    return value
 
 
 MODEL_REGISTRY: dict[str, type[BaseChurnModel]] = {}

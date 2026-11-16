@@ -166,3 +166,60 @@ def test_create_model_passes_arguments(clean_registry):
     register_model("seeded")(type("Seeded", (SimpleModel,), {}))
 
     assert create_model("seeded", random_state=7).random_state == 7
+
+
+def test_params_override_classifier_defaults():
+    pipeline = SimpleModel(params={"C": 0.05}).build_pipeline()
+
+    assert pipeline.named_steps["classifier"].C == 0.05
+
+
+def test_params_are_copied():
+    params = {"C": 0.05}
+    model = SimpleModel(params=params)
+    params["C"] = 99
+
+    assert model.params == {"C": 0.05}
+
+
+def test_invalid_param_name_raises():
+    with pytest.raises(ValueError, match="Invalid parameter"):
+        SimpleModel(params={"no_such_parameter": 1}).build_pipeline()
+
+
+def test_default_threshold_is_one_half():
+    assert SimpleModel().threshold == 0.5
+
+
+def test_predict_uses_the_model_threshold(fitted, data):
+    X, _ = data
+    probabilities = fitted.predict_proba(X)
+
+    fitted.threshold = 0.3
+
+    assert np.array_equal(fitted.predict(X), (probabilities >= 0.3).astype(int))
+
+
+@pytest.mark.parametrize("threshold", [0.0, 1.0, 2.0])
+def test_invalid_model_threshold_raises(threshold):
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        SimpleModel(threshold=threshold)
+
+
+def test_threshold_params_and_metadata_survive_saving(data, tmp_path):
+    X, y = data
+    model = SimpleModel(params={"C": 0.5}, threshold=0.35).fit(X, y)
+    model.metadata["note"] = "kept"
+
+    loaded = BaseChurnModel.load(model.save(tmp_path / "model.joblib"))
+
+    assert loaded.threshold == 0.35
+    assert loaded.params == {"C": 0.5}
+    assert loaded.metadata == {"note": "kept"}
+
+
+def test_repr_shows_params_and_threshold():
+    text = repr(SimpleModel(params={"C": 2}, threshold=0.4))
+
+    assert "params={'C': 2}" in text
+    assert "threshold=0.400" in text
