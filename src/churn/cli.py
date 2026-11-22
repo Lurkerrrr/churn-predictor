@@ -76,12 +76,17 @@ def _run_train(args: argparse.Namespace, settings: Settings) -> None:
     print(f"  created {write_json(result.summary(), args.output / 'training_summary.json')}")
 
 
-def _run_evaluate(args: argparse.Namespace, settings: Settings) -> None:
-    if not args.model.is_file():
+def _load_model(path: Path) -> BaseChurnModel:
+    """Load the trained model, with a hint when it has not been trained yet."""
+    if not path.is_file():
         raise ModelPersistenceError(
-            f"Model file not found: {args.model}. Run 'python -m churn train' first."
+            f"Model file not found: {path}. Run 'python -m churn train' first."
         )
-    model = BaseChurnModel.load(args.model)
+    return BaseChurnModel.load(path)
+
+
+def _run_evaluate(args: argparse.Namespace, settings: Settings) -> None:
+    model = _load_model(args.model)
     frame = load_dataset(args.data)
     report = run_evaluation(model, frame, settings, args.output / "figures")
     data = report.data
@@ -127,11 +132,7 @@ def _run_segment(args: argparse.Namespace, settings: Settings) -> None:
 
 
 def _run_predict(args: argparse.Namespace, settings: Settings) -> None:
-    if not args.model.is_file():
-        raise ModelPersistenceError(
-            f"Model file not found: {args.model}. Run 'python -m churn train' first."
-        )
-    model = BaseChurnModel.load(args.model)
+    model = _load_model(args.model)
     segmentation = None
     if args.segmentation.is_file():
         segmentation = CustomerSegmentation.load(args.segmentation)
@@ -150,30 +151,47 @@ def _run_predict(args: argparse.Namespace, settings: Settings) -> None:
     print(f"  created {write_csv(result, args.output, index=True, encoding='utf-8-sig')}")
 
 
+def _option_parser(*arguments: tuple[str, dict]) -> argparse.ArgumentParser:
+    """A parser holding shared options, used as a parent of the command parsers."""
+    parser = argparse.ArgumentParser(add_help=False)
+    for name, options in arguments:
+        parser.add_argument(name, **options)
+    return parser
+
+
 def build_parser(settings: Settings) -> argparse.ArgumentParser:
+    paths = settings.paths
+    data = _option_parser(
+        ("--data", {"type": Path, "default": paths.raw_data, "help": "input CSV file"})
+    )
+    reports = _option_parser(
+        (
+            "--output",
+            {
+                "type": Path,
+                "default": paths.reports_dir,
+                "help": "reports directory (figures are saved in its 'figures' subdirectory)",
+            },
+        )
+    )
+    trained_model = _option_parser(
+        ("--model", {"type": Path, "default": paths.model_file, "help": "trained model file"})
+    )
+
     parser = argparse.ArgumentParser(
         prog="churn", description="Telco customer churn prediction and segmentation."
     )
     commands = parser.add_subparsers(dest="command", required=True)
 
-    eda = commands.add_parser("eda", help="generate exploratory data analysis charts")
-    eda.add_argument("--data", type=Path, default=settings.paths.raw_data, help="input CSV file")
-    eda.add_argument(
-        "--output",
-        type=Path,
-        default=settings.paths.reports_dir,
-        help="reports directory (figures are saved in its 'figures' subdirectory)",
+    eda = commands.add_parser(
+        "eda", parents=[data, reports], help="generate exploratory data analysis charts"
     )
     eda.set_defaults(handler=_run_eda)
 
     compare = commands.add_parser(
-        "compare", help="compare models with cross-validation on the training set"
-    )
-    compare.add_argument(
-        "--data", type=Path, default=settings.paths.raw_data, help="input CSV file"
-    )
-    compare.add_argument(
-        "--output", type=Path, default=settings.paths.reports_dir, help="reports directory"
+        "compare",
+        parents=[data, reports],
+        help="compare models with cross-validation on the training set",
     )
     compare.add_argument(
         "--models",
@@ -185,14 +203,12 @@ def build_parser(settings: Settings) -> argparse.ArgumentParser:
     compare.set_defaults(handler=_run_compare)
 
     train = commands.add_parser(
-        "train", help="tune models, choose one, tune its threshold and save it"
-    )
-    train.add_argument("--data", type=Path, default=settings.paths.raw_data, help="input CSV file")
-    train.add_argument(
-        "--model", type=Path, default=settings.paths.model_file, help="where to save the model"
+        "train",
+        parents=[data, reports],
+        help="tune models, choose one, tune its threshold and save it",
     )
     train.add_argument(
-        "--output", type=Path, default=settings.paths.reports_dir, help="reports directory"
+        "--model", type=Path, default=paths.model_file, help="where to save the model"
     )
     train.add_argument(
         "--models",
@@ -204,44 +220,29 @@ def build_parser(settings: Settings) -> argparse.ArgumentParser:
     train.set_defaults(handler=_run_train)
 
     evaluate = commands.add_parser(
-        "evaluate", help="evaluate the trained model on the test set (once, at the end)"
-    )
-    evaluate.add_argument(
-        "--data", type=Path, default=settings.paths.raw_data, help="input CSV file"
-    )
-    evaluate.add_argument(
-        "--model", type=Path, default=settings.paths.model_file, help="trained model file"
-    )
-    evaluate.add_argument(
-        "--output",
-        type=Path,
-        default=settings.paths.reports_dir,
-        help="reports directory (figures are saved in its 'figures' subdirectory)",
+        "evaluate",
+        parents=[data, reports, trained_model],
+        help="evaluate the trained model on the test set (once, at the end)",
     )
     evaluate.set_defaults(handler=_run_evaluate)
 
     segment = commands.add_parser(
-        "segment", help="divide customers into segments (k-means) and describe them"
-    )
-    segment.add_argument(
-        "--data", type=Path, default=settings.paths.raw_data, help="input CSV file"
+        "segment",
+        parents=[data, reports],
+        help="divide customers into segments (k-means) and describe them",
     )
     segment.add_argument(
         "--segmentation",
         type=Path,
-        default=settings.paths.segmentation_file,
+        default=paths.segmentation_file,
         help="where to save the segmentation",
-    )
-    segment.add_argument(
-        "--output",
-        type=Path,
-        default=settings.paths.reports_dir,
-        help="reports directory (figures are saved in its 'figures' subdirectory)",
     )
     segment.set_defaults(handler=_run_segment)
 
     predict = commands.add_parser(
-        "predict", help="score new customers: churn probability, risk and segment"
+        "predict",
+        parents=[trained_model],
+        help="score new customers: churn probability, risk and segment",
     )
     predict.add_argument(
         "--input", type=Path, required=True, help="CSV file of customers (Churn column optional)"
@@ -249,16 +250,13 @@ def build_parser(settings: Settings) -> argparse.ArgumentParser:
     predict.add_argument(
         "--output",
         type=Path,
-        default=settings.paths.reports_dir / "predictions.csv",
+        default=paths.reports_dir / "predictions.csv",
         help="where to save the predictions (CSV)",
-    )
-    predict.add_argument(
-        "--model", type=Path, default=settings.paths.model_file, help="trained model file"
     )
     predict.add_argument(
         "--segmentation",
         type=Path,
-        default=settings.paths.segmentation_file,
+        default=paths.segmentation_file,
         help="segmentation file (optional; segments are added if it exists)",
     )
     predict.set_defaults(handler=_run_predict)
