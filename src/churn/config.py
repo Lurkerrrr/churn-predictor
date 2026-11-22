@@ -65,10 +65,6 @@ class ProjectPaths:
     def reports_dir(self) -> Path:
         return self.root / "reports"
 
-    @property
-    def figures_dir(self) -> Path:
-        return self.reports_dir / "figures"
-
 
 @dataclass(frozen=True)
 class Settings:
