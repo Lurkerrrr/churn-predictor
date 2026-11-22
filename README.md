@@ -24,6 +24,9 @@ pip install -r requirements-dev.txt
 pip install -e .
 ```
 
+Do samego uruchamiania programu wystarczy `pip install -r requirements.txt`; plik
+`requirements-dev.txt` dodatkowo instaluje narzędzia do testów (`pytest`, `ruff`).
+
 ## Dane
 
 Zbiór danych **Telco Customer Churn** (IBM, udostępniony na Kaggle):
@@ -57,7 +60,7 @@ Opcje: `--data`, `--output` (jak wyżej) oraz `--models` – lista porównywanyc
 
 Trening modelu: strojenie hiperparametrów (walidacja krzyżowa), wybór modelu regułą jednego
 odchylenia standardowego, dobór progu decyzyjnego i zapis modelu do `models/churn_model.joblib`
-(podsumowanie w `reports/training_summary.json`; trwa ok. 2 minut):
+(podsumowanie w `reports/training_summary.json`; trwa ok. 1–2 minut):
 
 ```bash
 python -m churn train
@@ -86,7 +89,8 @@ python -m churn segment
 
 Opcje: `--data`, `--output`, `--segmentation` – ścieżka zapisu segmentacji.
 
-Ocena nowych klientów: plik CSV w formacie zbioru danych (kolumna `Churn` nie jest wymagana).
+Ocena nowych klientów: plik CSV w formacie zbioru danych – te same 21 kolumn, kolumna `Churn`
+nie jest wymagana (może to być np. sam zbiór danych lub jego fragment).
 Wynik – plik CSV posortowany od najwyższego prawdopodobieństwa odejścia, z kolumnami
 `customerID`, `churn_probability`, `risk` (`high` – prawdopodobieństwo co najmniej równe progowi
 decyzyjnemu modelu, `low` – poniżej) oraz, jeśli istnieje zapisana segmentacja, `segment`
@@ -101,6 +105,7 @@ Opcje: `--input` – plik z klientami (wymagany), `--output` – plik wyników (
 `reports/predictions.csv`), `--model`, `--segmentation` – pliki modelu i segmentacji.
 
 Kolejność pierwszego uruchomienia: `eda` → `train` → `evaluate` → `segment` → `predict`.
+Opis wszystkich poleceń i opcji: `python -m churn --help` oraz `python -m churn <polecenie> --help`.
 
 ## Testy
 
@@ -129,6 +134,6 @@ churn-predictor/
 │   ├── models/          # klasyfikatory: wspólny interfejs, zapis i odczyt modeli
 │   ├── evaluation/      # walidacja krzyżowa, strojenie, próg, metryki, interpretacja
 │   ├── segmentation/    # segmentacja klientów (uczenie nienadzorowane)
-│   └── visualization/   # wykresy analizy eksploracyjnej i oceny modelu
+│   └── visualization/   # wykresy analizy eksploracyjnej, oceny modelu i segmentacji
 └── tests/               # testy jednostkowe (pytest)
 ```
