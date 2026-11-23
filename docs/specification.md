@@ -92,7 +92,7 @@ Priorytety według metody MoSCoW: **M** – *Must* (konieczne), **S** – *Shoul
 | FR-13 | Program udostępnia interfejs wiersza poleceń z poleceniami `eda`, `compare`, `train`, `evaluate`, `segment`, `predict`. | M |
 | FR-14 | Program dobiera próg decyzyjny klasyfikacji na podstawie walidacji krzyżowej na zbiorze treningowym. | S |
 | FR-15 | Program wskazuje czynniki wpływające na odejście (współczynniki regresji logistycznej, *permutation importance*). | S |
-| FR-16 | Program dzieli klientów na segmenty metodą K-średnich (dobór liczby skupień metodą łokcia i współczynnikiem *silhouette*), wizualizuje je (PCA) i podaje odsetek odejść w każdym segmencie. | S |
+| FR-16 | Program dzieli klientów na segmenty metodą K-średnich (dobór liczby skupień współczynnikiem *silhouette*), wizualizuje je na wykresie stażu i opłaty miesięcznej i podaje odsetek odejść w każdym segmencie. | S |
 | FR-17 | Wynik polecenia `predict` zawiera dodatkowo segment klienta. | C |
 | FR-18 | Graficzny interfejs użytkownika lub aplikacja webowa. | W |
 
