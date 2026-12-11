@@ -149,8 +149,8 @@ w dokumentacji końcowej).
 | 9 | Interfejs CLI, zapis modelu, predykcja | 5 | 29.11 | 5 | 16.11 |
 | 10 | Testy i refaktoryzacja | 6 | 06.12 | 8 | 23.11 |
 | 11 | README i instrukcja obsługi | 6 | 06.12 | 2 | 23.11 |
-| 12 | Dokumentacja projektowa (Word) | 7 | 13.12 | 14 | |
-| 13 | Rezerwa, przegląd, przygotowanie archiwum, oddanie | 8 | 18.12 | 4 | |
+| 12 | Dokumentacja projektowa (Word) | 7 | 13.12 | 14 | 23.11 |
+| 13 | Rezerwa, przegląd, przygotowanie archiwum, oddanie | 8 | 18.12 | 4 | 11.12 |
 | | **Razem** | | | **80** | |
 
 Kamienie milowe: dane gotowe do modelowania (08.11), model wybrany i oceniony (22.11),
