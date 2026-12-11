@@ -2,7 +2,7 @@
 
 Program do przewidywania prawdopodobieństwa odejścia klienta firmy telekomunikacyjnej.
 
-> Status: w trakcie realizacji.
+> Status: zakończony (wersja 1.0.0).
 
 ## Wymagania
 
